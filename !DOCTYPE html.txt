@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Cónicas</title>
+  <style>
+    body { font-family: Arial; text-align: center; background: #f4f6fa; }
+    video { border: 1px solid black; margin-top: 12px; }
+    .card {
+      background: white;
+      width: 780px;
+      margin: auto;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .definicion {
+      font-size: 15px;
+      text-align: justify;
+      margin: 10px 40px 20px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>📐 Cónicas</h2>
+
+  <div class="definicion">
+    <b>Definición:</b><br><br>
+    Las cónicas son curvas obtenidas al cortar un cono circular recto con un plano.<br><br>
+    Dependiendo de la inclinación del plano respecto al eje del cono, se obtienen
+    diferentes figuras geométricas: circunferencia, elipse, parábola e hipérbola.<br><br>
+    Cada una de estas curvas tiene propiedades geométricas propias y múltiples
+    aplicaciones en física, ingeniería, astronomía y arquitectura.
+  </div>
+
+  <p>
+    A <input id="A" value="1" size="3">
+    C <input id="C" value="1" size="3">
+    D <input id="D" value="0" size="3">
+    E <input id="E" value="0" size="3">
+    F <input id="F" value="-9" size="3">
+    <button onclick="generar()">Generar video</button>
+  </p>
+
+  <video id="video" width="700" height="450" controls></video>
+  <div id="texto"></div>
+</div>
+
+<script>
+const AInput = document.getElementById("A");
+const CInput = document.getElementById("C");
+const DInput = document.getElementById("D");
+const EInput = document.getElementById("E");
+const FInput = document.getElementById("F");
+const video = document.getElementById("video");
+
+const buffer = document.createElement("canvas");
+buffer.width = 700;
+buffer.height = 450;
+const ctx = buffer.getContext("2d");
+
+function generar() {
+  const A = parseFloat(AInput.value);
+  const C = parseFloat(CInput.value);
+  const D = parseFloat(DInput.value);
+  const E = parseFloat(EInput.value);
+  const F = parseFloat(FInput.value);
+
+  let tipo = "";
+  if (A === C) tipo = "Circunferencia";
+  else if (A * C > 0) tipo = "Elipse";
+  else if (A * C < 0) tipo = "Hipérbola";
+  else tipo = "Parábola";
+
+  const h = A !== 0 ? -D / (2 * A) : 0;
+  const k = C !== 0 ? -E / (2 * C) : 0;
+  const nuevoF = F - A * h * h - C * k * k;
+
+  let puntos = [];
+  let info = "";
+
+  if (tipo === "Circunferencia") {
+    const r = Math.sqrt(-nuevoF / A);
+    info = `Centro: (${h.toFixed(2)}, ${k.toFixed(2)})   |   Radio: ${r.toFixed(2)}`;
+    for (let i = 0; i <= 360; i++) {
+      const t = i * Math.PI / 180;
+      puntos.push({x: h + r * Math.cos(t), y: k + r * Math.sin(t)});
+    }
+  }
+
+  if (tipo === "Elipse") {
+    const a = Math.sqrt(-nuevoF / A);
+    const b = Math.sqrt(-nuevoF / C);
+    info = `Centro: (${h.toFixed(2)}, ${k.toFixed(2)})   |   a = ${a.toFixed(2)}, b = ${b.toFixed(2)}`;
+    for (let i = 0; i <= 360; i++) {
+      const t = i * Math.PI / 180;
+      puntos.push({x: h + a * Math.cos(t), y: k + b * Math.sin(t)});
+    }
+  }
+
+  if (tipo === "Hipérbola") {
+    const a = Math.sqrt(Math.abs(-nuevoF / A));
+    const b = Math.sqrt(Math.abs(-nuevoF / C));
+    info = `Centro: (${h.toFixed(2)}, ${k.toFixed(2)})   |   a = ${a.toFixed(2)}, b = ${b.toFixed(2)}`;
+    for (let t = -3; t <= 3; t += 0.05) {
+      puntos.push({x: h + a * Math.cosh(t), y: k + b * Math.sinh(t)});
+      puntos.push({x: h - a * Math.cosh(t), y: k + b * Math.sinh(t)});
+    }
+  }
+
+  if (tipo === "Parábola") {
+    info = `Vértice: (${h.toFixed(2)}, ${k.toFixed(2)})`;
+    for (let t = -5; t <= 5; t += 0.05) {
+      puntos.push({x: h + t * t, y: k + t});
+    }
+  }
+
+  document.getElementById("texto").innerHTML =
+    `<b>Tipo de cónica:</b> ${tipo}<br>${info}`;
+
+  crearVideo(puntos);
+}
+
+function crearVideo(puntos) {
+  const stream = buffer.captureStream(30);
+  const recorder = new MediaRecorder(stream);
+  const chunks = [];
+
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: "video/webm" });
+    video.src = URL.createObjectURL(blob);
+    video.play();
+  };
+
+  recorder.start();
+  let i = 0;
+
+  function dibujarFrame() {
+    ctx.clearRect(0, 0, buffer.width, buffer.height);
+
+    ctx.save();
+    ctx.translate(buffer.width / 2, buffer.height / 2);
+    ctx.scale(40, -40);
+
+    // Cuadrícula
+    ctx.strokeStyle = "#ddd";
+    ctx.lineWidth = 0.015;
+    for (let g = -10; g <= 10; g++) {
+      ctx.beginPath();
+      ctx.moveTo(g, -10);
+      ctx.lineTo(g, 10);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-10, g);
+      ctx.lineTo(10, g);
+      ctx.stroke();
+    }
+
+    // Ejes
+    ctx.strokeStyle = "#000";
+    ctx.lineWidth = 0.03;
+    ctx.beginPath();
+    ctx.moveTo(-10, 0);
+    ctx.lineTo(10, 0);
+    ctx.moveTo(0, -10);
+    ctx.lineTo(0, 10);
+    ctx.stroke();
+
+    // Coordenadas
+    ctx.scale(1, -1);
+    ctx.fillStyle = "black";
+    ctx.font = "0.35px Arial";
+    for (let n = -8; n <= 8; n++) {
+      if (n !== 0) {
+        ctx.fillText(n, n, 0.3);
+        ctx.fillText(n, 0.2, -n);
+      }
+    }
+    ctx.scale(1, -1);
+
+    // Curva
+    ctx.beginPath();
+    for (let j = 0; j <= i; j++) {
+      const p = puntos[j];
+      j === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+    }
+    ctx.strokeStyle = "blue";
+    ctx.lineWidth = 0.05;
+    ctx.stroke();
+
+    ctx.restore();
+
+    if (i < puntos.length - 1) {
+      i++;
+      requestAnimationFrame(dibujarFrame);
+    } else {
+      recorder.stop();
+    }
+  }
+
+  dibujarFrame();
+}
+</script>
+
+</body>
+</html>
